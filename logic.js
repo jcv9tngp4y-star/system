@@ -1152,6 +1152,43 @@ function planPreview(raw){
   };
 }
 
+/* No coach plan for today: repeat the most recent coach plan written for the
+   same weekday, so a gap in plans keeps Adam's split (Push on Monday, legs
+   only on Thursday) instead of dropping to the built-in week.
+   `candidates` maps ISO date -> raw plan document. Returns a normalized plan
+   dated today, or null when no earlier same-weekday plan is runnable. */
+const REPEAT_LOOKBACK_WEEKS=8;
+function repeatLookbackDates(today, weeks){
+  const out=[];
+  const n=weeks||REPEAT_LOOKBACK_WEEKS;
+  for(let w=1; w<=n; w++){
+    const d=addIsoDays(today, -7*w);
+    if(d) out.push(d);
+  }
+  return out;
+}
+function repeatPlanFor(today, candidates, weeks){
+  if(parseIsoDate(today)==null || !candidates || typeof candidates!=="object") return null;
+  const dates=repeatLookbackDates(today, weeks);
+  for(const d of dates){
+    const raw=candidates[d];
+    if(!raw || typeof raw!=="object") continue;
+    const copy=JSON.parse(JSON.stringify(raw));
+    delete copy.clientUpdatedAt;
+    copy.date=today;
+    copy.status="published";
+    copy.repeatOf=d;
+    const norm=normalizePlan(copy);
+    if(!norm || !Array.isArray(norm.blocks) || !norm.blocks.length) continue;
+    const label=formatDayLabel(d);
+    const why="Your coach hasn't written today's plan yet, so this repeats "+(label||d)+".";
+    norm.notes=norm.notes ? why+" "+norm.notes : why;
+    norm.repeatOf=d;
+    return norm;
+  }
+  return null;
+}
+
 const Logic={
   round5, round5a, e1rm, fw, parseNum, parseWhole,
   isCalendarDeloadWeek, shouldPromptDeload, isDeloadActive,
@@ -1162,6 +1199,7 @@ const Logic={
   normalizeMoveItem, recordMoveItem,
   COACH_QUESTIONS, coachNotes, notesPlain, questKind, questCredits,
   localIsoDate, formatDayLabel, sessionStartDay, sessionHasLoggedWork,
-  finishFileDate, nextLastDone, sessionDisplayName, fileToast, rollDailyState, reviewDay
+  finishFileDate, nextLastDone, sessionDisplayName, fileToast, rollDailyState, reviewDay,
+  REPEAT_LOOKBACK_WEEKS, repeatLookbackDates, repeatPlanFor
 };
 if(typeof module!=="undefined" && module.exports) module.exports=Logic;

@@ -277,7 +277,10 @@ function setTheme(k){ S.theme=k; save(); applyTheme(); vSys(); }
 function L(key){ return {t:"lift",key}; }
 function Sg(key,sch){ return {t:"stretch",key,sch:!!sch}; }
 const WEEKS={
- hunter:  [L("pLower"),L("pPush"),L("pPull"),L("pLegs"),L("pUpper"),Sg("satHip",true),Sg("sunUp",true)],
+ /* hunter follows Adam's coach split when no coach plan exists:
+    Mon Push, Tue Pull, Wed conditioning, Thu Legs (his one leg day), Fri Upper + arms.
+    Never put a leg gate on Monday. */
+ hunter:  [L("pPush"),L("pPull"),{t:"cardio"},L("pLegs"),L("pUpper"),Sg("satHip",true),Sg("sunUp",true)],
  awakened:[L("hBack"),L("hLegs"),L("hSho"),{t:"cardio"},L("hChest"),Sg("satHip",true),Sg("sunUp",true)],
  trainee: [L("hBack"),L("hLegs"),L("hSho"),{t:"cardio"},L("hChest"),Sg("gfull",true),Sg("gfull",true)],
  owen:    [L("hBack"),{t:"ph",name:"SPECIALIZED LEG TRAINING",desc:"Owen's custom leg workout — details pending. Do it your way, then mark it cleared."},L("hSho"),{t:"cardio"},L("hChest"),Sg("satHip",true),Sg("sunUp",true)],
