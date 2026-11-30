@@ -283,7 +283,7 @@ Basketball (or anything timed or made/attempted).
 
 ## What the app does when a plan exists
 
-If `users/{uid}/plans/{today}` exists and normalizes to at least one block, it **replaces** that day's `WEEKS` entry (including weekend pools). `status: "completed"` or `"skipped"` shows the day as already handled. No plan, or a plan with no runnable blocks → current programming, including auto-progression and the fixed deload week.
+If `users/{uid}/plans/{today}` exists and normalizes to at least one block, it **replaces** that day's `WEEKS` entry (including weekend pools). `status: "completed"` or `"skipped"` shows the day as already handled. No plan for today → the app first repeats the most recent coach plan on the same weekday from the last 8 weeks (`repeatOf` holds the source date, the gate stays loading while it looks, and nothing is written back to `plans`). Only if none exists does it fall back to current programming, including auto-progression and the fixed deload week. For hunter that built-in week follows the coach split (Mon Push, Tue Pull, Wed conditioning, Thu Legs, Fri Upper), so legs never land on a Monday.
 
 Firestore offline persistence is on, so once the plan has been opened online it is on the phone with no signal.
 
@@ -420,9 +420,9 @@ His week, after the profile-only swaps (`bss` → `revlunge`, `rsplit` → `ship
 
 | Day | Gate | Exercise ids |
 | --- | --- | --- |
-| Mon | `pLower` | `hack`, `hthrust`, `revlunge`, `legext`, `scalf` |
-| Tue | `pPush` | `bench`, `incdb`, `ohp`, `latraise`, `pushdn`, `exrot` |
-| Wed | `pPull` | `latpull`, `row`, `dbrow`, `facepull`, `bbcurl` |
+| Mon | `pPush` | `bench`, `incdb`, `ohp`, `latraise`, `pushdn`, `exrot` |
+| Tue | `pPull` | `latpull`, `row`, `dbrow`, `facepull`, `bbcurl` |
+| Wed | `cardio` | run/walk ladder |
 | Thu | `pLegs` | `squat`, `rdl`, `legpress`, `legcurl`, `calf` |
 | Fri | `pUpper` | `incbb`, `csrow`, `ngpull`, `clat`, `ezcurl`, `skull`, `xbody` |
 | Sat | `satHip` | `relph`, `shipf`, `rpan`, `rpigeon`, `r9090`, `rsquat`, `rcouch`, `rfold` |

@@ -418,6 +418,27 @@ const Cloud=(function(){
     return Intake.upcomingFromProgram(program || (S && S.program), today, 7);
   }
 
+  let listenToken=0;
+  function loadRepeatPlan(date, token){
+    const dates=Logic.repeatLookbackDates(date);
+    Promise.all(dates.map(d=>userRef().collection("plans").doc(d).get()
+      .then(snap=>[d, snap.exists ? (snap.data()||null) : null])
+      .catch(()=>[d, null])))
+      .then(rows=>{
+        if(token!==listenToken || listenedDay!==date || planReady) return;
+        const found={};
+        rows.forEach(r=>{ if(r[1]) found[r[0]]=r[1]; });
+        plan=Logic.repeatPlanFor(date, found);
+        planReady=true;
+        notify();
+      })
+      .catch(()=>{
+        if(token!==listenToken || listenedDay!==date || planReady) return;
+        plan=null;
+        planReady=true;
+        notify();
+      });
+  }
   function listen(){
     stopListen();
     const date=todayStr();
@@ -425,14 +446,22 @@ const Cloud=(function(){
     planReady=false;
     planError=false;
     plan=null;
+    const token=++listenToken;
     planUnsub=userRef().collection("plans").doc(date).onSnapshot(snap=>{
-      planReady=true;
       planError=false;
-      if(!snap.exists){ plan=null; }
-      else {
-        const data=snap.data()||{};
-        plan=Logic.normalizePlan(Object.assign({}, data, {date:data.date||date}));
+      if(!snap.exists){
+        /* No plan written for today. Keep the gate loading while we look
+           for the latest coach plan on this weekday, so a gap repeats the
+           split instead of dropping to the built-in week. */
+        plan=null;
+        planReady=false;
+        notify();
+        loadRepeatPlan(date, token);
+        return;
       }
+      planReady=true;
+      const data=snap.data()||{};
+      plan=Logic.normalizePlan(Object.assign({}, data, {date:data.date||date}));
       notify();
     }, ()=>{ planReady=true; planError=true; status="offline"; notify(); });
     /* A document-id range on a subcollection compares the full path, so it
@@ -638,6 +667,8 @@ const Cloud=(function(){
   }
   function markPlanStatus(date, next){
     if(!date) return;
+    /* A repeated plan has no document of its own for today. */
+    if(plan && plan.repeatOf && plan.date===date) return;
     if(!user || !db){ pendingPlan={date:date, status:next}; return; }
     pendingPlan=null;
     userRef().collection("plans").doc(date).update({
